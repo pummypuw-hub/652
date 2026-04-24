@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>老爹汉堡店</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Microsoft YaHei', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%);
+        }
+
+        #gameContainer {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* 通用按钮样式 */
+        .btn {
+            display: inline-block;
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(238, 90, 90, 0.4);
+            transition: all 0.3s ease;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(238, 90, 90, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(145deg, #4ecdc4, #44b8b0);
+            box-shadow: 0 5px 15px rgba(78, 205, 196, 0.4);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 8px 20px rgba(78, 205, 196, 0.5);
+        }
+
+        .btn-small {
+            padding: 10px 25px;
+            font-size: 16px;
+        }
+
+        /* 菜单容器 */
+        .menu-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            z-index: 100;
+        }
+
+        .menu-title {
+            font-size: 48px;
+            font-weight: bold;
+            color: #e74c3c;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.2);
+            margin-bottom: 10px;
+        }
+
+        .menu-subtitle {
+            font-size: 24px;
+            color: #e67e22;
+            margin-bottom: 40px;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* 帮助面板 */
+        .help-panel, .settings-panel, .day-end-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 200;
+            display: none;
+        }
+
+        .help-panel h2, .settings-panel h2, .day-end-panel h2 {
+            color: #e74c3c;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .help-content {
+            line-height: 1.8;
+            color: #333;
+        }
+
+        .help-content h3 {
+            color: #e67e22;
+            margin: 15px 0 10px;
+        }
+
+        .help-content ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        .help-content li {
+            margin: 5px 0;
+        }
+
+        /* 设置面板 */
+        .settings-panel {
+            min-width: 300px;
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 15px 0;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+
+        .setting-item label {
+            font-size: 16px;
+            color: #333;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 26px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: #4ecdc4;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+
+        /* 结算面板 */
+        .day-end-panel {
+            min-width: 350px;
+            text-align: center;
+        }
+
+        .day-stats {
+            margin: 20px 0;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 20px;
+            margin: 5px 0;
+            background: #f9f9f9;
+            border-radius: 10px;
+        }
+
+        .stat-label {
+            color: #666;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #e74c3c;
+        }
+
+        .total-earnings {
+            font-size: 28px;
+            font-weight: bold;
+            color: #27ae60;
+            margin: 20px 0;
+            padding: 15px;
+            background: linear-gradient(135deg, #a8e063, #56ab2f);
+            border-radius: 15px;
+            color: white;
+        }
+
+        /* 动画效果 */
+        @keyframes slideIn {
+            from { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+            to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .panel-show {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .menu-show {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* 金币动画 */
+        @keyframes coinFloat {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-50px) scale(1.2); opacity: 0; }
+        }
+
+        .coin-animation {
+            animation: coinFloat 1s ease-out forwards;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .menu-title {
+                font-size: 36px;
+            }
+
+            .menu-subtitle {
+                font-size: 18px;
+            }
+
+            .btn {
+                padding: 12px 30px;
+                font-size: 18px;
+            }
+
+            .help-panel, .settings-panel, .day-end-panel {
+                padding: 20px;
+            }
+
+            .day-end-panel {
+                min-width: 300px;
+            }
+
+            .total-earnings {
+                font-size: 24px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .menu-title {
+                font-size: 28px;
+            }
+
+            .menu-subtitle {
+                font-size: 16px;
+            }
+
+            .btn {
+                padding: 10px 25px;
+                font-size: 16px;
+            }
+        }
+
+        /* 隐藏类 */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 主菜单 -->
+        <div id="mainMenu" class="menu-container menu-show">
+            <h1 class="menu-title">🍔 老爹汉堡店 🍔</h1>
+            <p class="menu-subtitle">最棒的汉堡餐厅模拟游戏</p>
+            <div class="menu-buttons">
+                <button class="btn" onclick="Game.startNewGame()">🎮 开始游戏</button>
+                <button class="btn btn-secondary" onclick="Game.continueGame()">📂 继续游戏</button>
+                <button class="btn btn-small" onclick="Game.showSettings()">⚙️ 设置</button>
+                <button class="btn btn-small btn-secondary" onclick="Game.showHelp()">❓ 帮助</button>
+            </div>
+        </div>
+
+        <!-- 帮助面板 -->
+        <div id="helpPanel" class="help-panel">
+            <h2>🎮 游戏帮助</h2>
+            <div class="help-content">
+                <h3>📋 游戏目标</h3>
+                <p>经营你的汉堡店，接待顾客，制作美味的汉堡，赚取金币！</p>
+
+                <h3>🏪 游戏区域</h3>
+                <ul>
+                    <li><strong>点餐区</strong>：顾客会在这里等候并显示订单</li>
+                    <li><strong>烹饪区</strong>：煎肉饼、烤面包</li>
+                    <li><strong>组装区</strong>：将食材按顺序组合成汉堡</li>
+                    <li><strong>打包区</strong>：完成后交给顾客</li>
+                </ul>
+
+                <h3>🍳 烹饪技巧</h3>
+                <ul>
+                    <li>肉饼需要煎至金黄色，点击可翻面</li>
+                    <li>注意熟度指示，不要煎焦了</li>
+                    <li>面包需要稍微烤一下更香</li>
+                </ul>
+
+                <h3>📦 组装顺序</h3>
+                <ul>
+                    <li>正确的顺序：底部面包 → 肉饼 → 配料 → 顶部面包</li>
+                    <li>按订单要求的顺序放置食材</li>
+                    <li>顺序正确才能获得高分</li>
+                </ul>
+
+                <h3>⭐ 评分标准</h3>
+                <ul>
+                    <li>制作速度</li>
+                    <li>订单准确度</li>
+                    <li>食材熟度</li>
+                    <li>总分影响获得的金币</li>
+                </ul>
+
+                <h3>💡 小提示</h3>
+                <ul>
+                    <li>注意顾客的耐心度条，别让他们等太久</li>
+                    <li>赚取金币可以解锁新食材</li>
+                    <li>游戏会自动保存进度</li>
+                </ul>
+            </div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn" onclick="Game.closeHelp()">知道了</button>
+            </div>
+        </div>
+
+        <!-- 设置面板 -->
+        <div id="settingsPanel" class="settings-panel">
+            <h2>⚙️ 游戏设置</h2>
+            <div class="setting-item">
+                <label>🔊 音效</label>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="soundToggle" checked onchange="Game.toggleSound()">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="setting-item">
+                <label>🎵 背景音乐</label>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="musicToggle" checked onchange="Game.toggleMusic()">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="setting-item">
+                <label>📱 显示提示</label>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="tipsToggle" checked onchange="Game.toggleTips()">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn" onclick="Game.closeSettings()">完成</button>
+            </div>
+        </div>
+
+        <!-- 每日结算面板 -->
+        <div id="dayEndPanel" class="day-end-panel">
+            <h2>📅 一天结束了！</h2>
+            <div class="day-stats">
+                <div class="stat-item">
+                    <span class="stat-label">接待顾客</span>
+                    <span class="stat-value" id="statCustomers">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">平均评分</span>
+                    <span class="stat-value" id="statAverageScore">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">最高评分</span>
+                    <span class="stat-value" id="statMaxScore">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">完美订单</span>
+                    <span class="stat-value" id="statPerfectOrders">0</span>
+                </div>
+            </div>
+            <div class="total-earnings">
+                💰 今日收入: <span id="todayEarnings">0</span> 金币
+            </div>
+            <div style="margin-top: 20px;">
+                <button class="btn" onclick="Game.nextDay()">🚀 继续下一天</button>
+                <button class="btn btn-secondary" onclick="Game.backToMenu()">🏠 返回菜单</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 游戏配置 ====================
+        const GameConfig = {
+            CUSTOMER_PATIENCE_MAX: 100,
+            CUSTOMER_PATIENCE_DECAY: 0.5,
+            PATTY_COOK_TIME: 8000,
+            PATTY_BURN_TIME: 12000,
+            BREAD_TOAST_TIME: 3000,
+            MAX_CUSTOMERS_PER_DAY: 8,
+            INGREDIENTS: {
+                bottomBun: { name: '底部面包', color: '#DEB887', price: 5 },
+                topBun: { name: '顶部面包', color: '#DEB887', price: 5 },
+                patty: { name: '肉饼', color: '#8B4513', price: 20 },
+                cheese: { name: '奶酪', color: '#FFD700', price: 8 },
+                lettuce: { name: '生菜', color: '#32CD32', price: 5 },
+                tomato: { name: '番茄', color: '#FF6347', price: 6 },
+                onion: { name: '洋葱', color: '#DDA0DD', price: 4 },
+                pickle: { name: '酸黄瓜', color: '#228B22', price: 4 },
+                ketchup: { name: '番茄酱', color: '#DC143C', price: 3 },
+                mustard: { name: '芥末酱', color: '#FFD700', price: 3 }
+            },
+            UNLOCK_LEVELS: {
+                cheese: 1,
+                lettuce: 1,
+                tomato: 2,
+                onion: 3,
+                pickle: 3,
+                ketchup: 2,
+                mustard: 4
+            }
+        };
+
+        // ==================== 游戏状态 ====================
+        const GameState = {
+            currentScreen: 'menu',
+            day: 1,
+            gold: 100,
+            level: 1,
+            customersServed: 0,
+            todayEarnings: 0,
+            scores: [],
+            perfectOrders: 0,
+            settings: {
+                soundEnabled: true,
+                musicEnabled: true,
+                tipsEnabled: true
+            }
+        };
+
+        // ==================== 游戏对象 ====================
+        let customers = [];
+        let grills = [];
+        let toasters = [];
+        let assemblyStack = [];
+        let currentOrder = null;
+        let selectedIngredient = null;
+        let dragIngredient = null;
+        let dragPosition = { x: 0, y: 0 };
+        let particles = [];
+        let coinAnimations = [];
+
+        // ==================== Canvas 设置 ====================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let canvasWidth, canvasHeight;
+        let gameScale = 1;
+
+        function resizeCanvas() {
+            canvasWidth = window.innerWidth;
+            canvasHeight = window.innerHeight;
+            canvas.width = canvasWidth;
+            canvas.height = canvasHeight;
+            gameScale = Math.min(canvasWidth / 800, canvasHeight / 600);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // ==================== 输入处理 ====================
+        let isDragging = false;
+        let dragStartPos = { x: 0, y: 0 };
+
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
+            const clientY = e.clientY || (e.touches && e.touches[0].clientY) || 0;
+            return {
+                x: (clientX - rect.left) * (canvas.width / rect.width),
+                y: (clientY - rect.top) * (canvas.height / rect.height)
+            };
+        }
+
+        canvas.addEventListener('mousedown', handleInputStart);
+        canvas.addEventListener('mousemove', handleInputMove);
+        canvas.addEventListener('mouseup', handleInputEnd);
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleInputStart(e); }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleInputMove(e); }, { passive: false });
+        canvas.addEventListener('touchend', (e) => { e.preventDefault(); handleInputEnd(e); }, { passive: false });
+
+        function handleInputStart(e) {
+            if (GameState.currentScreen !== 'game') return;
+            const pos = getMousePos(e);
+            isDragging = true;
+            dragStartPos = { ...pos };
+            handleClick(pos);
+        }
+
+        function handleInputMove(e) {
+            if (!isDragging || GameState.currentScreen !== 'game') return;
+            const pos = getMousePos(e);
+            if (dragIngredient) {
+                dragPosition = { ...pos };
+            }
+        }
+
+        function handleInputEnd(e) {
+            if (!isDragging || GameState.currentScreen !== 'game') return;
+            isDragging = false;
+            const pos = getMousePos(e);
+            if (dragIngredient) {
+                handleDrop(pos);
+            }
+            dragIngredient = null;
+        }
+
+        // ==================== 点击处理 ====================
+        function handleClick(pos) {
+            const area = getClickArea(pos);
+            
+            switch(area) {
+                case 'order':
+                    handleOrderClick(pos);
+                    break;
+                case 'grill':
+                    handleGrillClick(pos);
+                    break;
+                case 'toaster':
+                    handleToasterClick(pos);
+                    break;
+                case 'ingredients':
+                    handleIngredientsClick(pos);
+                    break;
+                case 'assembly':
+                    handleAssemblyClick(pos);
+                    break;
+                case 'serve':
+                    handleServeClick(pos);
+                    break;
+                case 'menu':
+                    handleMenuClick(pos);
+                    break;
+            }
+        }
+
+        function handleDrop(pos) {
+            const area = getClickArea(pos);
+            if (area === 'assembly' && dragIngredient) {
+                addToAssembly(dragIngredient);
+            }
+            dragIngredient = null;
+        }
+
+        // ==================== 区域判断 ====================
+        function getGameAreas() {
+            const headerH = 60 * gameScale;
+            const menuW = 80 * gameScale;
+            const orderW = 180 * gameScale;
+            const mainW = canvasWidth - menuW - orderW;
+            const mainH = canvasHeight - headerH;
+            
+            return {
+                header: { x: 0, y: 0, w: canvasWidth, h: headerH },
+                menu: { x: 0, y: headerH, w: menuW, h: mainH },
+                order: { x: canvasWidth - orderW, y: headerH, w: orderW, h: mainH },
+                main: { x: menuW, y: headerH, w: mainW, h: mainH }
+            };
+        }
+
+        function getMainSubAreas() {
+            const areas = getGameAreas();
+            const main = areas.main;
+            const thirdH = main.h / 2;
+            
+            return {
+                cooking: { 
+                    x: main.x, 
+                    y: main.y, 
+                    w: main.w, 
+                    h: thirdH 
+                },
+                assembly: { 
+                    x: main.x, 
+                    y: main.y + thirdH, 
+                    w: main.w, 
+                    h: thirdH 
+                }
+            };
+        }
+
+        function getClickArea(pos) {
+            const areas = getGameAreas();
+            const mainAreas = getMainSubAreas();
+            
+            if (isInRect(pos, areas.menu)) return 'menu';
+            if (isInRect(pos, areas.order)) return 'order';
+            if (isInRect(pos, mainAreas.cooking)) return 'cooking';
+            if (isInRect(pos, mainAreas.assembly)) return 'assembly';
+            if (isInRect(pos, areas.header)) {
+                if (pos.x > areas.header.w - 60 * gameScale) return 'menu';
+            }
+            
+            return 'other';
+        }
+
+        function isInRect(pos, rect) {
+            return pos.x >= rect.x && pos.x <= rect.x + rect.w &&
+                   pos.y >= rect.y && pos.y <= rect.y + rect.h;
+        }
+
+        // ==================== 顾客系统 ====================
+        class Customer {
+            constructor(id) {
+                this.id = id;
+                this.name = this.generateName();
+                this.patience = GameConfig.CUSTOMER_PATIENCE_MAX;
+                this.maxPatience = GameConfig.CUSTOMER_PATIENCE_MAX;
+                this.order = this.generateOrder();
+                this.expression = 'happy';
+                this.orderTime = Date.now();
+                this.served = false;
+                this.color = this.getRandomColor();
+            }
+
+            generateName() {
+                const names = ['小明', '小红', '小华', '小李', '阿强', '小美', '阿杰', '小芳', '阿伟', '小玲'];
+                return names[Math.floor(Math.random() * names.length)];
+            }
+
+            getRandomColor() {
+                const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8'];
+                return colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            generateOrder() {
+                const order = {
+                    customerName: this.name,
+                    ingredients: ['bottomBun']
+                };
+                
+                const unlockedIngredients = ['patty'];
+                for (const [ingredient, level] of Object.entries(GameConfig.UNLOCK_LEVELS)) {
+                    if (GameState.level >= level) {
+                        unlockedIngredients.push(ingredient);
+                    }
+                }
+                
+                const numIngredients = Math.min(2 + Math.floor(GameState.level / 2), 5);
+                const availableFillings = unlockedIngredients.filter(i => 
+                    i !== 'bottomBun' && i !== 'topBun' && i !== 'patty'
+                );
+                
+                order.ingredients.push('patty');
+                
+                for (let i = 0; i < numIngredients - 1 && availableFillings.length > 0; i++) {
+                    const idx = Math.floor(Math.random() * availableFillings.length);
+                    order.ingredients.push(availableFillings[idx]);
+                }
+                
+                order.ingredients.push('topBun');
+                
+                return order;
+            }
+
+            update(deltaTime) {
+                if (this.served) return;
+                this.patience -= GameConfig.CUSTOMER_PATIENCE_DECAY * deltaTime / 1000;
+                
+                if (this.patience <= 0) {
+                    this.patience = 0;
+                    this.expression = 'angry';
+                } else if (this.patience < this.maxPatience * 0.3) {
+                    this.expression = 'worried';
+                } else if (this.patience < this.maxPatience * 0.6) {
+                    this.expression = 'neutral';
+                } else {
+                    this.expression = 'happy';
+                }
+            }
+
+            getPatiencePercentage() {
+                return Math.max(0, this.patience / this.maxPatience * 100);
+            }
+        }
+
+        function spawnCustomer() {
+            if (customers.length >= 3 || GameState.customersServed >= GameConfig.MAX_CUSTOMERS_PER_DAY) return;
+            
+            const customer = new Customer(Date.now());
+            customers.push(customer);
+            
+            createParticles(
+                canvasWidth * 0.8,
+                canvasHeight * 0.3,
+                customer.color,
+                5
+            );
+        }
+
+        // ==================== 烹饪系统 ====================
+        class Grill {
+            constructor(index) {
+                this.index = index;
+                this.patty = null;
+                this.cookStartTime = 0;
+                this.isFlipped = false;
+            }
+
+            startCooking() {
+                if (this.patty) return;
+                this.patty = { done: false, burned: false };
+                this.cookStartTime = Date.now();
+                this.isFlipped = false;
+            }
+
+            flip() {
+                if (!this.patty) return;
+                this.isFlipped = true;
+                createParticles(
+                    this.getPosition().x + 40 * gameScale,
+                    this.getPosition().y + 40 * gameScale,
+                    '#D2691E',
+                    8
+                );
+            }
+
+            getPosition() {
+                const areas = getMainSubAreas();
+                const cooking = areas.cooking;
+                const grillW = 100 * gameScale;
+                const grillH = 80 * gameScale;
+                const spacing = 20 * gameScale;
+                
+                return {
+                    x: cooking.x + 50 * gameScale + (grillW + spacing) * this.index,
+                    y: cooking.y + 30 * gameScale,
+                    w: grillW,
+                    h: grillH
+                };
+            }
+
+            getCookProgress() {
+                if (!this.patty || this.cookStartTime === 0) return 0;
+                const elapsed = Date.now() - this.cookStartTime;
+                return Math.min(1, elapsed / GameConfig.PATTY_COOK_TIME);
+            }
+
+            getBurnProgress() {
+                if (!this.patty) return 0;
+                const elapsed = Date.now() - this.cookStartTime;
+                if (elapsed < GameConfig.PATTY_COOK_TIME) return 0;
+                return Math.min(1, (elapsed - GameConfig.PATTY_COOK_TIME) / (GameConfig.PATTY_BURN_TIME - GameConfig.PATTY_COOK_TIME));
+            }
+
+            isDone() {
+                return this.getCookProgress() >= 1;
+            }
+
+            isBurned() {
+                return this.getBurnProgress() >= 1;
+            }
+
+            takePatty() {
+                if (!this.patty) return null;
+                const pattyInfo = {
+                    done: this.isDone(),
+                    burned: this.isBurned(),
+                    flipped: this.isFlipped,
+                    cookProgress: this.getCookProgress()
+                };
+                this.patty = null;
+                this.cookStartTime = 0;
+                return pattyInfo;
+            }
+        }
+
+        class Toaster {
+            constructor(index) {
+                this.index = index;
+                this.bread = null;
+                this.toastStartTime = 0;
+                this.breadType = null;
+            }
+
+            startToasting(breadType) {
+                if (this.bread) return;
+                this.bread = { done: false };
+                this.breadType = breadType;
+                this.toastStartTime = Date.now();
+            }
+
+            getPosition() {
+                const areas = getMainSubAreas();
+                const cooking = areas.cooking;
+                const toasterW = 80 * gameScale;
+                const toasterH = 60 * gameScale;
+                const spacing = 15 * gameScale;
+                
+                return {
+                    x: cooking.x + cooking.w - 250 * gameScale + (toasterW + spacing) * this.index,
+                    y: cooking.y + 40 * gameScale,
+                    w: toasterW,
+                    h: toasterH
+                };
+            }
+
+            getToastProgress() {
+                if (!this.bread || this.toastStartTime === 0) return 0;
+                const elapsed = Date.now() - this.toastStartTime;
+                return Math.min(1, elapsed / GameConfig.BREAD_TOAST_TIME);
+            }
+
+            isDone() {
+                return this.getToastProgress() >= 0.5;
+            }
+
+            takeBread() {
+                if (!this.bread) return null;
+                const breadInfo = {
+                    type: this.breadType,
+                    done: this.isDone(),
+                    progress: this.getToastProgress()
+                };
+                this.bread = null;
+                this.breadType = null;
+                this.toastStartTime = 0;
+                return breadInfo;
+            }
+        }
+
+        function initCookingEquipment() {
+            grills = [new Grill(0), new Grill(1), new Grill(2)];
+            toasters = [new Toaster(0), new Toaster(1)];
+        }
+
+        // ==================== 组装系统 ====================
+        function addToAssembly(ingredient) {
+            if (!ingredient) return;
+            
+            if (ingredient === 'patty') {
+                const availableGrill = grills.find(g => g.patty);
+                if (!availableGrill) return;
+                const pattyInfo = availableGrill.takePatty();
+                if (pattyInfo) {
+                    assemblyStack.push({
+                        type: 'patty',
+                        ...pattyInfo
+                    });
+                }
+            } else if (ingredient === 'bottomBun' || ingredient === 'topBun') {
+                const availableToaster = toasters.find(t => t.bread && t.breadType === ingredient);
+                if (!availableToaster) {
+                    const emptyToaster = toasters.find(t => !t.bread);
+                    if (emptyToaster) {
+                        emptyToaster.startToasting(ingredient);
+                    }
+                    return;
+                }
+                const breadInfo = availableToaster.takeBread();
+                if (breadInfo) {
+                    assemblyStack.push({
+                        type: ingredient,
+                        ...breadInfo
+                    });
+                }
+            } else {
+                assemblyStack.push({
+                    type: ingredient,
+                    done: true
+                });
+            }
+            
+            createParticles(
+                canvasWidth / 2,
+                canvasHeight * 0.65,
+                GameConfig.INGREDIENTS[ingredient]?.color || '#FFF',
+                5
+            );
+        }
+
+        function removeFromAssembly() {
+            if (assemblyStack.length > 0) {
+                assemblyStack.pop();
+            }
+        }
+
+        function clearAssembly() {
+            assemblyStack = [];
+        }
+
+        // ==================== 评分系统 ====================
+        function calculateScore(order, assembly, customer) {
+            let score = 0;
+            let maxScore = 100;
+            
+            const orderIngredients = order.ingredients;
+            const assemblyIngredients = assembly.map(item => item.type);
+            
+            if (orderIngredients.length === assemblyIngredients.length) {
+                let matchCount = 0;
+                for (let i = 0; i < orderIngredients.length; i++) {
+                    if (orderIngredients[i] === assemblyIngredients[i]) {
+                        matchCount++;
+                    }
+                }
+                score += (matchCount / orderIngredients.length) * 40;
+            } else {
+                score += 10;
+            }
+            
+            for (const item of assembly) {
+                if (item.type === 'patty') {
+                    if (item.burned) {
+                        score -= 20;
+                    } else if (item.done) {
+                        score += 20;
+                    } else {
+                        score += item.cookProgress * 15;
+                    }
+                    
+                    if (item.flipped) {
+                        score += 5;
+                    }
+                }
+                
+                if (item.type === 'bottomBun' || item.type === 'topBun') {
+                    if (item.done) {
+                        score += 5;
+                    }
+                }
+            }
+            
+            const patiencePercent = customer.getPatiencePercentage();
+            score += (patiencePercent / 100) * 30;
+            
+            const elapsed = (Date.now() - customer.orderTime) / 1000;
+            const speedBonus = Math.max(0, 10 - elapsed * 0.5);
+            score += speedBonus;
+            
+            score = Math.max(0, Math.min(100, score));
+            
+            let stars = 0;
+            if (score >= 90) stars = 5;
+            else if (score >= 75) stars = 4;
+            else if (score >= 60) stars = 3;
+            else if (score >= 40) stars = 2;
+            else stars = 1;
+            
+            const baseEarnings = 30;
+            const earnings = Math.floor(baseEarnings * (score / 50));
+            
+            return {
+                score: Math.round(score),
+                stars,
+                earnings,
+                isPerfect: score >= 90
+            };
+        }
+
+        // ==================== 金币动画 ====================
+        function createCoinAnimation(x, y, amount) {
+            coinAnimations.push({
+                x, y,
+                amount,
+                startTime: Date.now(),
+                duration: 1000
+            });
+        }
+
+        // ==================== 粒子系统 ====================
+        function createParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 5,
+                    vy: (Math.random() - 0.5) * 5 - 3,
+                    color,
+                    size: Math.random() * 5 + 3,
+                    life: 1,
+                    decay: 0.02 + Math.random() * 0.02
+                });
+            }
+        }
+
+        function updateParticles(deltaTime) {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.2;
+                p.life -= p.decay;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawParticles() {
+            for (const p of particles) {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // ==================== 渲染系统 ====================
+        function drawBackground() {
+            const gradient = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight);
+            gradient.addColorStop(0, '#ffecd2');
+            gradient.addColorStop(1, '#fcb69f');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        }
+
+        function drawHeader() {
+            const areas = getGameAreas();
+            const header = areas.header;
+            
+            ctx.fillStyle = '#e74c3c';
+            ctx.fillRect(header.x, header.y, header.w, header.h);
+            
+            ctx.fillStyle = '#c0392b';
+            ctx.fillRect(header.x, header.y + header.h - 5, header.w, 5);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = `bold ${24 * gameScale}px Microsoft YaHei`;
+            ctx.textAlign = 'center';
+            ctx.fillText('🍔 老爹汉堡店', header.w / 2, header.y + header.h / 2 + 8 * gameScale);
+            
+            ctx.textAlign = 'left';
+            ctx.font = `${18 * gameScale}px Microsoft YaHei`;
+            ctx.fillText(`📅 第 ${GameState.day} 天`, header.x + 20 * gameScale, header.y + header.h / 2 + 6 * gameScale);
+            
+            ctx.textAlign = 'right';
+            ctx.fillText(`💰 ${GameState.gold} 金币`, header.x + header.w - 80 * gameScale, header.y + header.h / 2 + 6 * gameScale);
+            
+            const menuBtn = {
+                x: header.x + header.w - 60 * gameScale,
+                y: header.y + 10 * gameScale,
+                w: 50 * gameScale,
+                h: header.h - 20 * gameScale
+            };
+            
+            ctx.fillStyle = '#c0392b';
+            roundRect(ctx, menuBtn.x, menuBtn.y, menuBtn.w, menuBtn.h, 10 * gameScale, true, false);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = `${24 * gameScale}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.fillText('☰', menuBtn.x + menuBtn.w / 2, menuBtn.y + menuBtn.h / 2 + 8 * gameScale);
+        }
+
+        function drawOrderArea() {
+            const areas = getGameAreas();
+            const order = areas.order;
+            
+            ctx.fillStyle = '#fff';
+            roundRect(ctx, order.x, order.y, order.w, order.h, 20 * gameScale, true, false);
+            
+            ctx.strokeStyle = '#e74c3c';
+            ctx.lineWidth = 3 * gameScale;
+            roundRect(ctx, order.x, order.y, order.w, order.h, 20 * gameScale, false, true);
+            
+            ctx.fillStyle = '#e74c3c';
+            ctx.font = `bold ${20 * gameScale}px Microsoft YaHei`;
+            ctx.textAlign = 'center';
+            ctx.fillText('📋 点餐区', order.x + order.w / 2, order.y + 35 * gameScale);
+            
+            if (customers.length === 0) {
+                ctx.fillStyle = '#999';
+                ctx.font = `${16 * gameScale}px Microsoft YaHei`;
+                ctx.fillText('等待顾客中...', order.x + order.w / 2, order.y + order.h / 2);
+                return;
+            }
+            
+            const customer = customers[0];
+            const customerArea = {
+                x: order.x + 15 * gameScale,
+                y: order.y + 50 * gameScale,
+                w: order.w - 30 * gameScale,
+                h: 120 * gameScale
+            };
+            
+            ctx.fillStyle = customer.color + '30';
+            roundRect(ctx, customerArea.x, customerArea.y, customerArea.w, customerArea.h, 15 * gameScale, true, false);
+            
+            const avatarX = customerArea.x + 30 * gameScale;
+            const avatarY = customerArea.y + 25 * gameScale;
+            const avatarR = 25 * gameScale;
+            
+            drawCustomerAvatar(avatarX, avatarY, avatarR, customer);
+            
+            ctx.fillStyle = '#333';
+            ctx.font = `bold ${16 * gameScale}px Microsoft YaHei`;
+            ctx.textAlign = 'left';
+            ctx.fillText(customer.name, customerArea.x + 70 * gameScale, customerArea.y + 35 * gameScale);
+            
+            const patienceBar = {
+                x: customerArea.x + 70 * gameScale,
+                y: customerArea.y + 45 * gameScale,
+                w: customerArea.w - 85 * gameScale,
+                h: 15 * gameScale
+            };
+            
+            ctx.fillStyle = '#ddd';
+            roundRect(ctx, patienceBar.x, patienceBar.y, patienceBar.w, patienceBar.h, 5 * gameScale, true, false);
+            
+            const patiencePercent = customer.getPatiencePercentage();
+            let patienceColor = '#27ae60';
+            if (patiencePercent < 30) patienceColor = '#e74c3c';
+            else if (patiencePercent < 60) patienceColor = '#f39c12';
+            
+            ctx.fillStyle = patienceColor;
+            roundRect(ctx, patienceBar.x, patienceBar.y, patienceBar.w * (patiencePercent / 100), patienceBar.h, 5 * gameScale, true, false);
+            
+            ctx.fillStyle = '#666';
+            ctx.font = `${12 * gameScale}px Microsoft YaHei`;
+            ctx.fillText(`耐心度: ${Math.round(patiencePercent)}%`, patienceBar.x, patienceBar.y + patienceBar.h + 18 * gameScale);
+            
+            drawOrderTicket(customer, order.x + 15 * gameScale, customerArea.y + customerArea.h + 10 * gameScale, order.w - 30 * gameScale);
+        }
+
+        function drawCustomerAvatar(x, y, r, customer) {
+            ctx.fillStyle = customer.color;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2 * gameScale;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            const eyeOffset = 8 * gameScale;
+            const eyeY = y - 3 * gameScale;
+            
+            ctx.fillStyle = '#333';
+            ctx.beginPath();
+            ctx.arc(x - eyeOffset, eyeY, 3 * gameScale, 0, Math.PI * 2);
+            ctx.arc(x + eyeOffset, eyeY, 3 * gameScale, 0, Math.PI * 2);
+            ctx.fill();
+            
+            const mouthY = y + 10 * gameScale;
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2 * gameScale;
+            ctx.beginPath();
+            
+            if (customer.expression === 'happy') {
+                ctx.arc(x, mouthY - 3 * gameScale, 8 * gameScale, 0.2 * Math.PI, 0.8 * Math.PI);
+            } else if (customer.expression === 'neutral') {
+                ctx.moveTo(x - 8 * gameScale, mouthY);
+                ctx.lineTo(x + 8 * gameScale, mouthY);
+            } else if (customer.expression === 'worried') {
+                ctx.arc(x, mouthY + 5 * gameScale, 8 * gameScale, 1.2 * Math.PI, 1.8 * Math.PI);
+            } else if (customer.expression === 'angry') {
+                ctx.arc(x, mouthY + 8 * gameScale, 8 * gameScale, 1.1 * Math.PI, 1.9 * Math.PI);
+                
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2 * gameScale;
+                ctx.beginPath();
+                ctx.moveTo(x - 15 * gameScale, y - 15 * gameScale);
+                ctx.lineTo(x - 8 * gameScale, y - 10 * gameScale);
+                ctx.moveTo(x + 15 * gameScale, y - 15 * gameScale);
+                ctx.lineTo(x + 8 * gameScale, y - 10 * gameScale);
+                ctx.stroke();
+            }
+            ctx.stroke();
+        }
+
+        function drawOrderTicket(customer, x, y, w) {
+            const order = customer.order;
+            const ticketH = 30 * gameScale + order.ingredients.length * 25 * gameScale;
+            
+            ctx.fillStyle = '#fffef0';
+            roundRect(ctx, x, y, w, ticketH, 5 * gameScale, true, false);
+            
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 2 * gameScale;
+            ctx.setLineDash([5 * gameScale, 5 * gameScale]);
+            roundRect(ctx, x, y, w, ticketH, 5 * gameScale, false, true);
+            ctx.setLineDash([]);
+            
+            ctx.fillStyle = '#8B4513';
+            ctx.font = `bold ${14 * gameScale}px Microsoft YaHei`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`📝 ${customer.name}的订单`, x + w / 2, y + 22 * gameScale);
+            
+            let itemY = y + 35 * gameScale;
+            ctx.font = `${13 * gameScale}px Microsoft YaHei`;
+            ctx.textAlign = 'left';
+            
+            for (const ingredient of order.ingredients) {
+                const info = GameConfig.INGREDIENTS[ingredient];
+                ctx.fillStyle = info.color;
+                ctx.fillRect(x + 15 * gameScale, itemY, 15 * gameScale, 15 * gameScale);
+                
+                ctx.fillStyle = '#333';
+                ctx.fillText(info.name, x + 38 * gameScale, itemY + 13 * gameScale);
+                itemY += 22 * gameScale;
+            }
+        }
+
+        function drawCookingArea() {
+            const areas = getMainSubAreas();
+            const cooking = areas.cooking;
+            
+            ctx.fillStyle = '#8B4513';
+            roundRect(ctx, cooking.x, cooking.y, cooking.w, cooking.h, 15 * gameScale, true, false);
+            
+            ctx.fillStyle = '#A0522D';
+            ctx.fillRect(cooking.x + 10 * gameScale, cooking.y + 10 * gameScale, cooking.w - 20 * gameScale, cooking.h - 20 * gameScale);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = `bold ${18 * gameScale}px Microsoft YaHei`;
+            ctx.textAlign = 'center';
+            ctx.fillText('🍳 烹饪区', cooking.x + cooking.w / 2, cooking.y + 25 * gameScale);
+            
+            ctx.fillStyle = '#333';
+            ctx.font = `${14 * gameScale}px Microsoft YaHei`;
+            ctx.fillText('煎锅', cooking.x + 180 * gameScale, cooking.y + 25 * gameScale);
+            ctx.fillText('烤面包机', cooking.x + cooking.w - 120 * gameScale, cooking.y + 25 * gameScale);
+            
+            for (const grill of grills) {
+                drawGrill(grill);
+            }
+            
+            for (const toaster of toasters) {
+                drawToaster(toaster);
+            }
+        }
+
+        function drawGrill(grill) {
+            const pos = grill.getPosition();
+            
+            ctx.fillStyle = '#444';
+            roundRect(ctx, pos.x, pos.y, pos.w, pos.h, 10 * gameScale, true, false);
+            
+            ctx.fillStyle = '#222';
+            for (let i = 0; i < 5; i++) {
+                const barX = pos.x + 10 * gameScale;
+                const barY = pos.y + 15 * gameScale + i * 12 * gameScale;
+                const barW = pos.w - 20 * gameScale;
+                const barH = 6 * gameScale;
+                ctx.fillRect(barX, barY, barW, barH);
+            }
+            
+            if (grill.patty) {
+                const pattyX = pos.x + 15 * gameScale;
+                const pattyY = pos.y + 10 * gameScale;
+                const pattyW = pos.w - 30 * gameScale;
+                const pattyH = pos.h - 20 * gameScale;
+                
+                const cookProgress = grill.getCookProgress();
+                const burnProgress = grill.getBurnProgress();
+                
+                let pattyColor;
+                if (burnProgress > 0) {
+                    const burnAmount = Math.min(1, burnProgress);
+                    pattyColor = lerpColor('#8B4513', '#2c1810', burnAmount);
+                } else if (cookProgress > 0) {
+                    pattyColor = lerpColor('#CD853F', '#8B4513', cookProgress);
+                } else {
+                    pattyColor = '#CD853F';
+                }
+                
+                ctx.fillStyle = pattyColor;
+                roundRect(ctx, pattyX, pattyY, pattyW, pattyH, 8 * gameScale, true, false);
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = `${12 * gameScale}px Microsoft YaHei`;
+                ctx.textAlign = 'center';
+                
+                let statusText = '';
+                if (grill.isBurned()) {
+                    statusText = '🔥 烧焦了!';
+                    ctx.fillStyle = '#e74c3c';
+                } else if (grill.isDone()) {
+                    statusText = '✅ 已煎好';
+                    ctx.fillStyle = '#27ae60';
+                } else {
+                    statusText = `煎制中 ${Math.round(cookProgress * 100)}%`;
+                }
+                
+                ctx.fillText(statusText, pos.x + pos.w / 2, pos.y + pos.h + 18 * gameScale);
+                
+                if (!grill.isFlipped && cookProgress > 0.3) {
+                    ctx.fillStyle = '#f39c12';
+                    ctx.font = `${11 * gameScale}px Microsoft YaHei`;
+                    ctx.fillText('👆 点击翻面', pos.x + pos.w / 2, pos.y - 5 * gameScale);
+                }
+            } else {
+                ctx.fillStyle = '#666';
+                ctx.font = `${12 * gameScale}px Microsoft YaHei`;
+                ctx.textAlign = 'center';
+                ctx.fillText('👆 点击放肉饼', pos.x + pos.w / 2, pos.y + pos.h / 2 + 5 * gameScale);
+            }
+        }
+
+        function drawToaster(toaster) {
+            const pos = toaster.getPosition();
+            
+            ctx.fillStyle = '#95a5a6';
+            roundRect(ctx, pos.x, pos.y, pos.w, pos.h, 8 * gameScale, true, false);
+            
+            ctx.fillStyle = '#2c3e50';
+            const slotW = pos.w - 20 * gameScale;
+            const slotH = 10 * gameScale;
+            ctx.fillRect(pos.x + 10 * gameScale, pos.y + 10 * gameScale, slotW, slotH);
+            
+            if (toaster.bread) {
+                const breadX = pos.x + 15 * gameScale;
+                const breadY = pos.y + 5 * gameScale;
+                const breadW = pos.w - 30 * gameScale;
+                const breadH = 35 * gameScale;
+                
+                const progress = toaster.getToastProgress();
+                const breadColor = lerpColor('#F5DEB3', '#DEB887', progress);
+                
+                ctx.fillStyle = breadColor;
+                roundRect(ctx, breadX, breadY, breadW, breadH, 5 * gameScale, true, false);
+                
+                ctx.fillStyle = toaster.breadType === 'topBun' ? '#8B4513' : '#A0522D';
+                ctx.font = `${10 * gameScale}px Microsoft YaHei`;
+                ctx.textAlign = 'center';
+                ctx.fillText(toaster.breadType === 'topBun' ? '顶部' : '底部', pos.x + pos.w / 2, breadY + breadH / 2 + 4 * gameScale);
+            } else {
+                ctx.fillStyle = '#666';
+                ctx.font = `${11 * gameScale}px Microsoft YaHei`;
+                ctx.textAlign = 'center';
+                ctx.fillText('空', pos.x + pos.w / 2, pos.y + pos.h / 2 + 5 * gameScale);
+            }
+        }
+
+        function drawAssemblyArea() {
+            const areas = getMainSubAreas();
+            const assembly = areas.assembly;
+            
+            ctx.fillStyle = '#27ae60';
+            roundRect(ctx, assembly.x, assembly.y, assembly.w, assembly.h, 15 * gameScale, true, false);
+            
+            ctx.fillStyle = '#2ecc71';
+            ctx.fillRect(assembly.x + 10 * gameScale, assembly.y + 10 * gameScale, assembly.w - 20 * gameScale, assembly.h - 20 * gameScale);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = `bold ${18 * gameScale}px Microsoft YaHei`;
+            ctx.textAlign = 'center';
+            ctx.fillText('📦 组装区', assembly.x + assembly.w / 2, assembly.y + 25 * gameScale);
+            
+            drawIngredientBar(assembly);
+            drawAssemblyBurger(assembly);
+            drawServeButton(assembly);
+        }
+
+        function drawIngredientBar(assembly) {
+            const unlockedIngredients = getUnlockedIngredients();
+            const barY = assembly.y + 35 * gameScale;
+            const barH = 50 * gameScale;
+            const itemW = 50 * gameScale;
+            const spacing = 10 * gameScale;
+            const totalW = unlockedIngredients.length * (itemW + spacing) - spacing;
+            const startX = assembly.x + (assembly.w - totalW) / 2;
+            
+            ctx.fillStyle = '#1abc9c';
+            roundRect(ctx, assembly.x + 20 * gameScale, barY, assembly.w - 40 * gameScale, barH + 10 * gameScale, 10 * gameScale, true, false);
+            
+            for (let i = 0; i < unlockedIngredients.length; i++) {
+                const ingredient = unlockedIngredients[i];
+                const info = GameConfig.INGREDIENTS[ingredient];
+                const x = startX + i * (itemW + spacing);
+                const y = barY + 5 * gameScale;
+                
+                if (dragIngredient === ingredient) {
+                    ctx.globalAlpha = 0.5;
+                }
+                
+                ctx.fillStyle = info.color;
+                roundRect(ctx, x, y, itemW, barH, 8 * gameScale, true, false);
+                
+                ctx.strokeStyle = '#16a085';
+                ctx.lineWidth = 2 * gameScale;
+                roundRect(ctx, x, y, itemW, barH, 8 * gameScale, false, true);
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = `${10 * gameScale}px Microsoft YaHei`;
+                ctx.textAlign = 'center';
+                ctx.fillText(info.name, x + itemW / 2, y + barH / 2 + 4 * gameScale);
+                
+                ctx.fillStyle = '#f1c40f';
+                ctx.font = `${9 * gameScale}px Microsoft YaHei`;
+                ctx.fillText(`💰${info.price}`, x + itemW / 2, y + barH - 5 * gameScale);
+                
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        function getUnlockedIngredients() {
+            const ingredients = ['bottomBun', 'topBun', 'patty'];
+            
+            for (const [ingredient, level] of Object.entries(GameConfig.UNLOCK_LEVELS)) {
+                if (GameState.level >= level && !ingredients.includes(ingredient)) {
+                    ingredients.push(ingredient);
+                }
+            }
+            
+            return ingredients;
+        }
+
+        function drawAssemblyBurger(assembly) {
+            const burgerArea = {
+                x: assembly.x + assembly.w / 2 - 60 * gameScale,
+                y: assembly.y + 100 * gameScale,
+                w: 120 * gameScale,
+                h: 180 * gameScale
+            };
+            
+            ctx.fillStyle = '#ecf0f1';
+            roundRect(ctx, burgerArea.x, burgerArea.y, burgerArea.w, burgerArea.h, 10 * gameScale, true, false);
+            
+            ctx.fillStyle = '#bdc3c7';
+            ctx.strokeStyle = '#95a5a6';
+            ctx.lineWidth = 2 * gameScale;
+            roundRect(ctx, burgerArea.x + 10 * gameScale, burgerArea.y + burgerArea.h - 40 * gameScale, burgerArea.w - 20 * gameScale, 30 * gameScale, 5 * gameScale, true, true);
+            
+            if (assemblyStack.length === 0) {
+                ctx.fillStyle = '#999';
+                ctx.font = `${14 * gameScale}px Microsoft YaHei`;
+                ctx.textAlign = 'center';
+                ctx.fillText('从上方选择食材', burgerArea.x + burgerArea.w / 2, burgerArea.y + burgerArea.h / 2);
+                ctx.fillText('拖到这里组装', burgerArea.x + burgerArea.w / 2, burgerArea.y + burgerArea.h / 2 + 20 * gameScale);
+                return;
+            }
+            
+            let currentY = burgerArea.y + burgerArea.h - 50 * gameScale;
+            
+            for (let i = assemblyStack.length - 1; i >= 0; i--) {
+                const item = assemblyStack[i];
+                const info = GameConfig.INGREDIENTS[item.type];
+                const itemH = getItemHeight(item.type);
+                
+                drawIngredientItem(
+                    burgerArea.x + burgerArea.w / 2,
+                    currentY - itemH / 2,
+                    item,
+                    info
+                );
+                
+                currentY -= itemH - 2 * gameScale;
+            }
+            
+            if (assemblyStack.length > 0) {
+                ctx.fillStyle = '#e74c3c';
+                ctx.font = `${12 * gameScale}px Microsoft YaHei`;
+                ctx.textAlign = 'center';
+                ctx.fillText('👆 点击撤销', burgerArea.x + burgerArea.w / 2, burgerArea.y - 10 * gameScale);
+            }
+        }
+
+        function getItemHeight(type) {
+            switch(type) {
+                case 'bottomBun':
+                case 'topBun':
+                    return 25 * gameScale;
+                case 'patty':
+                    return 20 * gameScale;
+                case 'cheese':
+                    return 8 * gameScale;
+                case 'lettuce':
+                case 'tomato':
+                case 'onion':
+                case 'pickle':
+                    return 12 * gameScale;
+                case 'ketchup':
+                case 'mustard':
+                    return 6 * gameScale;
+                default:
+                    return 15 * gameScale;
+            }
+        }
+
+        function drawIngredientItem(x, y, item, info) {
+            const width = 80 * gameScale;
+            const height = getItemHeight(item.type);
+            
+            let color = info.color;
+            
+            if (item.type === 'patty') {
+                if (item.burned) {
+                    color = '#2c1810';
+                } else if (item.done) {
+                    color = '#8B4513';
+                } else {
+                    color = lerpColor('#CD853F', '#8B4513', item.cookProgress || 0);
+                }
+            }
+            
+            ctx.fillStyle = color;
+            
+            if (item.type === 'topBun' || item.type === 'bottomBun') {
+                if (item.type === 'topBun') {
+                    ctx.beginPath();
+                    ctx.ellipse(x, y + height / 2, width / 2, height, 0, Math.PI, 0);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = '#F5DEB3';
+                    ctx.beginPath();
+                    ctx.ellipse(x, y + height / 2 + 3 * gameScale, width / 2 - 5 * gameScale, height - 8 * gameScale, 0, Math.PI, 0);
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.ellipse(x, y, width / 2, height, 0, 0, Math.PI);
+                    ctx.fill();
+                }
+            } else if (item.type === 'patty') {
+                roundRect(ctx, x - width / 2, y - height / 2, width, height, 8 * gameScale, true, false);
+                
+                if (item.burned) {
+                    ctx.fillStyle = '#000';
+                    ctx.globalAlpha = 0.3;
+                    roundRect(ctx, x - width / 2, y - height / 2, width, height, 8 * gameScale, true, false);
+                    ctx.globalAlpha = 1;
+                }
+            } else if (item.type === 'cheese') {
+                ctx.fillRect(x - width / 2 + 5 * gameScale, y - height / 2, width - 10 * gameScale, height);
+            } else if (item.type === 'lettuce') {
+                ctx.fillStyle = '#228B22';
+                for (let i = 0; i < 5; i++) {
+                    const leafX = x - width / 2 + 10 * gameScale + i * 15 * gameScale;
+                    ctx.beginPath();
+                    ctx.ellipse(leafX, y, 8 * gameScale, height, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (item.type === 'tomato') {
+                ctx.fillStyle = '#FF6347';
+                ctx.beginPath();
+                ctx.ellipse(x, y, width / 2 - 10 * gameScale, height, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#DC143C';
+                ctx.beginPath();
+                ctx.arc(x, y, 5 * gameScale, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (item.type === 'onion') {
+                ctx.fillStyle = '#E6E6FA';
+                ctx.strokeStyle = '#DDA0DD';
+                ctx.lineWidth = 2 * gameScale;
+                ctx.beginPath();
+                ctx.ellipse(x, y, width / 2 - 10 * gameScale, height, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.ellipse(x, y, width / 3, height * 0.6, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (item.type === 'pickle') {
+                ctx.fillStyle = '#228B22';
+                for (let i = 0; i < 4; i++) {
+                    const pickleX = x - width / 2 + 15 * gameScale + i * 18 * gameScale;
+                    roundRect(ctx, pickleX, y - height / 2, 12 * gameScale, height, 3 * gameScale, true, false);
+                }
+            } else if (item.type === 'ketchup' || item.type === 'mustard') {
+                ctx.beginPath();
+                ctx.moveTo(x - width / 2 + 10 * gameScale, y);
+                
+                for (let i = 0; i < 6; i++) {
+                    const waveX = x - width / 2 + 10 * gameScale + i * (width - 20 * gameScale) / 5;
+                    const waveY = y + (i % 2 === 0 ? -height : height);
+                    ctx.lineTo(waveX, waveY);
+                }
+                
+                ctx.lineWidth = 4 * gameScale;
+                ctx.strokeStyle = color;
+                ctx.stroke();
+            }
+        }
+
+        function drawServeButton(assembly) {
+            const btn = {
+                x: assembly.x + assembly.w - 120 * gameScale,
+                y: assembly.y + assembly.h - 70 * gameScale,
+                w: 100 * gameScale,
+                h: 50 * gameScale
+            };
+            
+            if (assemblyStack.length > 0 && customers.length > 0) {
+                ctx.fillStyle = '#e74c3c';
+                roundRect(ctx, btn.x, btn.y, btn.w, btn.h, 15 * gameScale, true, false);
+                
+                ctx.fillStyle = '#c0392b';
+                roundRect(ctx, btn.x, btn.y + btn.h - 8 * gameScale, btn.w, 8 * gameScale, 5 * gameScale, true, false);
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = `bold ${16 * gameScale}px Microsoft YaHei`;
+                ctx.textAlign = 'center';
+                ctx.fillText('✅ 提交', btn.x + btn.w / 2, btn.y + btn.h / 2 + 6 * gameScale);
+            } else {
+                ctx.fillStyle = '#95a5a6';
+                roundRect(ctx, btn.x, btn.y, btn.w, btn.h, 15 * gameScale, true, false);
+                
+                ctx.fillStyle = '#7f8c8d';
+                ctx.font = `${14 * gameScale}px Microsoft YaHei`;
+                ctx.textAlign = 'center';
+                ctx.fillText('等待顾客', btn.x + btn.w / 2, btn.y + btn.h / 2 + 5 * gameScale);
+            }
+        }
+
+        function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+            
+            if (fill) ctx.fill();
+            if (stroke) ctx.stroke();
+        }
+
+        function lerpColor(color1, color2, t) {
+            const c1 = hexToRgb(color1);
+            const c2 = hexToRgb(color2);
+            
+            const r = Math.round(c1.r + (c2.r - c1.r) * t);
+            const g = Math.round(c1.g + (c2.g - c1.g) * t);
+            const b = Math.round(c1.b + (c2.b - c1.b) * t);
+            
+            return `rgb(${r},${g},${b})`;
+        }
+
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : { r: 0, g: 0, b: 0 };
+        }
+
+        function handleMenuClick(pos) {
+            const areas = getGameAreas();
+            const header = areas.header;
+            
+            const menuBtn = {
+                x: header.x + header.w - 60 * gameScale,
+                y: header.y + 10 * gameScale,
+                w: 50 * gameScale,
+                h: header.h - 20 * gameScale
+            };
+            
+            if (isInRect(pos, menuBtn)) {
+                Game.showPauseMenu();
+            }
+        }
+
+        function handleGrillClick(pos) {
+            for (const grill of grills) {
+                const grillPos = grill.getPosition();
+                if (isInRect(pos, grillPos)) {
+                    if (grill.patty) {
+                        if (!grill.isFlipped) {
+                            grill.flip();
+                        }
+                    } else {
+                        grill.startCooking();
+                    }
+                    return;
+                }
+            }
+        }
+
+        function handleToasterClick(pos) {
+            for (const toaster of toasters) {
+                const toasterPos = toaster.getPosition();
+                if (isInRect(pos, toasterPos)) {
+                    if (toaster.bread) {
+                        const bread = toaster.takeBread();
+                        if (bread) {
+                            assemblyStack.push({
+                                type: bread.type,
+                                done: bread.done,
+                                progress: bread.progress
+                            });
+                        }
+                    } else {
+                        Game.showToastMenu(pos, toaster);
+                    }
+                    return;
+                }
+            }
+        }
+
+        function handleIngredientsClick(pos) {
+            const areas = getMainSubAreas();
+            const assembly = areas.assembly;
+            const unlockedIngredients = getUnlockedIngredients();
+            
+            const barY = assembly.y + 35 * gameScale;
+            const barH = 50 * gameScale;
+            const itemW = 50 * gameScale;
+            const spacing = 10 * gameScale;
+            const totalW = unlockedIngredients.length * (itemW + spacing) - spacing;
+            const startX = assembly.x + (assembly.w - totalW) / 2;
+            
+            for (let i = 0; i < unlockedIngredients.length; i++) {
+                const ingredient = unlockedIngredients[i];
+                const x = startX + i * (itemW + spacing);
+                const y = barY + 5 * gameScale;
+                
+                const rect = { x, y, w: itemW, h: barH };
+                if (isInRect(pos, rect)) {
+                    if (ingredient === 'patty') {
+                        const availableGrill = grills.find(g => g.patty && (g.isDone() || g.getCookProgress() > 0.3));
+                        if (availableGrill) {
+                            const pattyInfo = availableGrill.takePatty();
+                            if (pattyInfo) {
+                                assemblyStack.push({
+                                    type: 'patty',
+                                    ...pattyInfo
+                                });
+                            }
+                        }
+                    } else if (ingredient === 'bottomBun' || ingredient === 'topBun') {
+                        const availableToaster = toasters.find(t => t.bread && t.breadType === ingredient);
+                        if (availableToaster) {
+                            const breadInfo = availableToaster.takeBread();
+                            if (breadInfo) {
+                                assemblyStack.push({
+                                    type: ingredient,
+                                    ...breadInfo
+                                });
+                            }
+                        }
+                    } else {
+                        assemblyStack.push({
+                            type: ingredient,
+                            done: true
+                        });
+                        
+                        createParticles(
+                            x + itemW / 2,
+                            y + barH / 2,
+                            GameConfig.INGREDIENTS[ingredient].color,
+                            5
+                        );
+                    }
+                    return;
+                }
+            }
+        }
+
+        function handleAssemblyClick(pos) {
+            const areas = getMainSubAreas();
+            const assembly = areas.assembly;
+            
+            const burgerArea = {
+                x: assembly.x + assembly.w / 2 - 60 * gameScale,
+                y: assembly.y + 100 * gameScale,
+                w: 120 * gameScale,
+                h: 180 * gameScale
+            };
+            
+            if (isInRect(pos, burgerArea) && assemblyStack.length > 0) {
+                if (pos.y < burgerArea.y + 30 * gameScale) {
+                    removeFromAssembly();
+                }
+            }
+        }
+
+        function handleServeClick(pos) {
+            const areas = getMainSubAreas();
+            const assembly = areas.assembly;
+            
+            const btn = {
+                x: assembly.x + assembly.w - 120 * gameScale,
+                y: assembly.y + assembly.h - 70 * gameScale,
+                w: 100 * gameScale,
+                h: 50 * gameScale
+            };
+            
+            if (isInRect(pos, btn) && assemblyStack.length > 0 && customers.length > 0) {
+                serveOrder();
+            }
+        }
+
+        function handleOrderClick(pos) {
+            if (customers.length > 0) {
+                currentOrder = customers[0].order;
+            }
+        }
+
+        function serveOrder() {
+            if (customers.length === 0 || assemblyStack.length === 0) return;
+            
+            const customer = customers[0];
+            const scoreResult = calculateScore(customer.order, assemblyStack, customer);
+            
+            GameState.gold += scoreResult.earnings;
+            GameState.todayEarnings += scoreResult.earnings;
+            GameState.scores.push(scoreResult.score);
+            GameState.customersServed++;
+            
+            if (scoreResult.isPerfect) {
+                GameState.perfectOrders++;
+            }
+            
+            createCoinAnimation(
+                canvasWidth / 2,
+                canvasHeight / 2,
+                scoreResult.earnings
+            );
+            
+            for (let i = 0; i < scoreResult.stars; i++) {
+                createParticles(
+                    canvasWidth / 2 + (i - scoreResult.stars / 2) * 30 * gameScale,
+                    canvasHeight / 2 - 50 * gameScale,
+                    '#FFD700',
+                    8
+                );
+            }
+            
+            customers.shift();
+            clearAssembly();
+            
+            if (GameState.customersServed >= GameConfig.MAX_CUSTOMERS_PER_DAY) {
+                setTimeout(() => {
+                    Game.endDay();
+                }, 1000);
+            }
+        }
+
+        const Game = {
+            toastMenuVisible: false,
+            toastMenuToaster: null,
+            toastMenuPos: { x: 0, y: 0 },
+            paused: false,
+
+            startNewGame() {
+                GameState.day = 1;
+                GameState.gold = 100;
+                GameState.level = 1;
+                GameState.customersServed = 0;
+                GameState.todayEarnings = 0;
+                GameState.scores = [];
+                GameState.perfectOrders = 0;
+                
+                customers = [];
+                assemblyStack = [];
+                initCookingEquipment();
+                
+                this.hideMenu();
+                GameState.currentScreen = 'game';
+                
+                setTimeout(() => {
+                    spawnCustomer();
+                }, 1000);
+            },
+
+            continueGame() {
+                const savedData = localStorage.getItem('burgerShopSave');
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    Object.assign(GameState, data);
+                    
+                    GameState.customersServed = 0;
+                    GameState.todayEarnings = 0;
+                    GameState.scores = [];
+                    GameState.perfectOrders = 0;
+                    
+                    customers = [];
+                    assemblyStack = [];
+                    initCookingEquipment();
+                    
+                    this.hideMenu();
+                    GameState.currentScreen = 'game';
+                    
+                    setTimeout(() => {
+                        spawnCustomer();
+                    }, 1000);
+                } else {
+                    this.startNewGame();
+                }
+            },
+
+            hideMenu() {
+                document.getElementById('mainMenu').classList.add('hidden');
+            },
+
+            showMenu() {
+                document.getElementById('mainMenu').classList.remove('hidden');
+                GameState.currentScreen = 'menu';
+            },
+
+            showHelp() {
+                document.getElementById('helpPanel').style.display = 'block';
+                document.getElementById('helpPanel').classList.add('panel-show');
+            },
+
+            closeHelp() {
+                document.getElementById('helpPanel').style.display = 'none';
+            },
+
+            showSettings() {
+                document.getElementById('settingsPanel').style.display = 'block';
+                document.getElementById('settingsPanel').classList.add('panel-show');
+                
+                document.getElementById('soundToggle').checked = GameState.settings.soundEnabled;
+                document.getElementById('musicToggle').checked = GameState.settings.musicEnabled;
+                document.getElementById('tipsToggle').checked = GameState.settings.tipsEnabled;
+            },
+
+            closeSettings() {
+                document.getElementById('settingsPanel').style.display = 'none';
+            },
+
+            toggleSound() {
+                GameState.settings.soundEnabled = document.getElementById('soundToggle').checked;
+                this.saveGame();
+            },
+
+            toggleMusic() {
+                GameState.settings.musicEnabled = document.getElementById('musicToggle').checked;
+                this.saveGame();
+            },
+
+            toggleTips() {
+                GameState.settings.tipsEnabled = document.getElementById('tipsToggle').checked;
+                this.saveGame();
+            },
+
+            showToastMenu(pos, toaster) {
+                this.toastMenuVisible = true;
+                this.toastMenuToaster = toaster;
+                this.toastMenuPos = { x: pos.x, y: pos.y };
+            },
+
+            hideToastMenu() {
+                this.toastMenuVisible = false;
+                this.toastMenuToaster = null;
+            },
+
+            showPauseMenu() {
+                if (confirm('确定要返回主菜单吗？游戏进度将自动保存。')) {
+                    this.saveGame();
+                    this.showMenu();
+                }
+            },
+
+            endDay() {
+                GameState.paused = true;
+                
+                const avgScore = GameState.scores.length > 0 
+                    ? Math.round(GameState.scores.reduce((a, b) => a + b, 0) / GameState.scores.length)
+                    : 0;
+                const maxScore = GameState.scores.length > 0 
+                    ? Math.max(...GameState.scores)
+                    : 0;
+                
+                document.getElementById('statCustomers').textContent = GameState.customersServed;
+                document.getElementById('statAverageScore').textContent = avgScore;
+                document.getElementById('statMaxScore').textContent = maxScore;
+                document.getElementById('statPerfectOrders').textContent = GameState.perfectOrders;
+                document.getElementById('todayEarnings').textContent = GameState.todayEarnings;
+                
+                document.getElementById('dayEndPanel').style.display = 'block';
+                document.getElementById('dayEndPanel').classList.add('panel-show');
+                
+                this.saveGame();
+            },
+
+            nextDay() {
+                document.getElementById('dayEndPanel').style.display = 'none';
+                GameState.paused = false;
+                
+                GameState.day++;
+                GameState.customersServed = 0;
+                GameState.todayEarnings = 0;
+                GameState.scores = [];
+                GameState.perfectOrders = 0;
+                
+                if (GameState.day >= 2 && GameState.level < 2) GameState.level = 2;
+                if (GameState.day >= 3 && GameState.level < 3) GameState.level = 3;
+                if (GameState.day >= 4 && GameState.level < 4) GameState.level = 4;
+                
+                customers = [];
+                assemblyStack = [];
+                initCookingEquipment();
+                
+                setTimeout(() => {
+                    spawnCustomer();
+                }, 1000);
+                
+                this.saveGame();
+            },
+
+            backToMenu() {
+                document.getElementById('dayEndPanel').style.display = 'none';
+                GameState.paused = false;
+                this.showMenu();
+            },
+
+            saveGame() {
+                const saveData = {
+                    day: GameState.day,
+                    gold: GameState.gold,
+                    level: GameState.level,
+                    settings: GameState.settings
+                };
+                localStorage.setItem('burgerShopSave', JSON.stringify(saveData));
+            },
+
+            hasSaveData() {
+                return localStorage.getItem('burgerShopSave') !== null;
+            }
+        };
+
+        let lastTime = 0;
+        let customerSpawnTimer = 0;
+
+        function gameLoop(timestamp) {
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+            
+            if (GameState.currentScreen === 'game' && !GameState.paused) {
+                update(deltaTime);
+            }
+            
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update(deltaTime) {
+            for (const customer of customers) {
+                customer.update(deltaTime);
+                
+                if (customer.patience <= 0 && !customer.served) {
+                    customer.served = true;
+                    createParticles(
+                        canvasWidth * 0.8,
+                        canvasHeight * 0.3,
+                        '#e74c3c',
+                        10
+                    );
+                    setTimeout(() => {
+                        const idx = customers.indexOf(customer);
+                        if (idx > -1) customers.splice(idx, 1);
+                    }, 500);
+                }
+            }
+            
+            customerSpawnTimer += deltaTime;
+            if (customerSpawnTimer > 8000 && customers.length < 3 && GameState.customersServed < GameConfig.MAX_CUSTOMERS_PER_DAY) {
+                spawnCustomer();
+                customerSpawnTimer = 0;
+            }
+            
+            updateParticles(deltaTime);
+            
+            for (let i = coinAnimations.length - 1; i >= 0; i--) {
+                const coin = coinAnimations[i];
+                const elapsed = Date.now() - coin.startTime;
+                if (elapsed > coin.duration) {
+                    coinAnimations.splice(i, 1);
+                }
+            }
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+            
+            if (GameState.currentScreen === 'game') {
+                drawBackground();
+                drawHeader();
+                drawOrderArea();
+                drawCookingArea();
+                drawAssemblyArea();
+                drawParticles();
+                drawCoinAnimations();
+                drawToastMenu();
+                drawDragIngredient();
+            }
+        }
+
+        function drawCoinAnimations() {
+            for (const coin of coinAnimations) {
+                const elapsed = Date.now() - coin.startTime;
+                const progress = elapsed / coin.duration;
+                
+                const y = coin.y - progress * 50 * gameScale;
+                const alpha = 1 - progress;
+                const scale = 1 + progress * 0.5;
+                
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = '#FFD700';
+                ctx.font = `bold ${20 * scale * gameScale}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.fillText(`+${coin.amount} 💰`, coin.x, y);
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        function drawToastMenu() {
+            if (!Game.toastMenuVisible || !Game.toastMenuToaster) return;
+            
+            const pos = Game.toastMenuPos;
+            const menuW = 120 * gameScale;
+            const menuH = 80 * gameScale;
+            
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            roundRect(ctx, pos.x - menuW / 2, pos.y - menuH, menuW, menuH, 10 * gameScale, true, false);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = `bold ${14 * gameScale}px Microsoft YaHei`;
+            ctx.textAlign = 'center';
+            ctx.fillText('选择面包类型', pos.x, pos.y - menuH + 25 * gameScale);
+            
+            const btn1 = {
+                x: pos.x - menuW / 2 + 10 * gameScale,
+                y: pos.y - menuH + 35 * gameScale,
+                w: 45 * gameScale,
+                h: 35 * gameScale
+            };
+            
+            const btn2 = {
+                x: pos.x + menuW / 2 - 55 * gameScale,
+                y: pos.y - menuH + 35 * gameScale,
+                w: 45 * gameScale,
+                h: 35 * gameScale
+            };
+            
+            ctx.fillStyle = '#DEB887';
+            roundRect(ctx, btn1.x, btn1.y, btn1.w, btn1.h, 8 * gameScale, true, false);
+            roundRect(ctx, btn2.x, btn2.y, btn2.w, btn2.h, 8 * gameScale, true, false);
+            
+            ctx.fillStyle = '#8B4513';
+            ctx.font = `${11 * gameScale}px Microsoft YaHei`;
+            ctx.fillText('底部', btn1.x + btn1.w / 2, btn1.y + btn1.h / 2 + 4 * gameScale);
+            ctx.fillText('顶部', btn2.x + btn2.w / 2, btn2.y + btn2.h / 2 + 4 * gameScale);
+            
+            canvas.onclick = (e) => {
+                const clickPos = getMousePos(e);
+                
+                if (isInRect(clickPos, btn1)) {
+                    Game.toastMenuToaster.startToasting('bottomBun');
+                } else if (isInRect(clickPos, btn2)) {
+                    Game.toastMenuToaster.startToasting('topBun');
+                }
+                
+                Game.hideToastMenu();
+                canvas.onclick = null;
+            };
+        }
+
+        function drawDragIngredient() {
+            if (!dragIngredient || !isDragging) return;
+            
+            const info = GameConfig.INGREDIENTS[dragIngredient];
+            const size = 40 * gameScale;
+            
+            ctx.globalAlpha = 0.8;
+            ctx.fillStyle = info.color;
+            roundRect(ctx, dragPosition.x - size / 2, dragPosition.y - size / 2, size, size, 10 * gameScale, true, false);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = `bold ${12 * gameScale}px Microsoft YaHei`;
+            ctx.textAlign = 'center';
+            ctx.fillText(info.name, dragPosition.x, dragPosition.y + 5 * gameScale);
+            
+            ctx.globalAlpha = 1;
+        }
+
+        requestAnimationFrame(gameLoop);
+
+        window.addEventListener('load', () => {
+            if (!Game.hasSaveData()) {
+                const continueBtn = document.querySelector('.btn-secondary');
+                if (continueBtn) {
+                    continueBtn.style.opacity = '0.5';
+                    continueBtn.style.cursor = 'not-allowed';
+                    continueBtn.onclick = () => {
+                        alert('没有找到保存的游戏进度，将开始新游戏。');
+                        Game.startNewGame();
+                    };
+                }
+            }
+            
+            initCookingEquipment();
+        });
+    </script>
+</body>
+</html>
