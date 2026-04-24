@@ -591,19 +591,13 @@
                 case 'order':
                     handleOrderClick(pos);
                     break;
-                case 'grill':
+                case 'cooking':
                     handleGrillClick(pos);
-                    break;
-                case 'toaster':
                     handleToasterClick(pos);
                     break;
-                case 'ingredients':
-                    handleIngredientsClick(pos);
-                    break;
                 case 'assembly':
+                    handleIngredientsClick(pos);
                     handleAssemblyClick(pos);
-                    break;
-                case 'serve':
                     handleServeClick(pos);
                     break;
                 case 'menu':
@@ -1735,8 +1729,24 @@
                 const grillPos = grill.getPosition();
                 if (isInRect(pos, grillPos)) {
                     if (grill.patty) {
-                        if (!grill.isFlipped) {
-                            grill.flip();
+                        if (grill.isDone() || grill.isBurned()) {
+                            const pattyInfo = grill.takePatty();
+                            if (pattyInfo) {
+                                assemblyStack.push({
+                                    type: 'patty',
+                                    ...pattyInfo
+                                });
+                                createParticles(
+                                    grillPos.x + grillPos.w / 2,
+                                    grillPos.y + grillPos.h / 2,
+                                    '#8B4513',
+                                    5
+                                );
+                            }
+                        } else {
+                            if (!grill.isFlipped) {
+                                grill.flip();
+                            }
                         }
                     } else {
                         grill.startCooking();
