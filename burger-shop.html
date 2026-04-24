@@ -1516,10 +1516,24 @@
             }
             
             if (assemblyStack.length > 0) {
+                const undoBtn = {
+                    x: burgerArea.x - 70 * gameScale,
+                    y: burgerArea.y + burgerArea.h / 2 - 25 * gameScale,
+                    w: 60 * gameScale,
+                    h: 50 * gameScale
+                };
+                
                 ctx.fillStyle = '#e74c3c';
+                roundRect(ctx, undoBtn.x, undoBtn.y, undoBtn.w, undoBtn.h, 10 * gameScale, true, false);
+                
+                ctx.fillStyle = '#c0392b';
+                roundRect(ctx, undoBtn.x, undoBtn.y + undoBtn.h - 6 * gameScale, undoBtn.w, 6 * gameScale, 5 * gameScale, true, false);
+                
+                ctx.fillStyle = '#fff';
                 ctx.font = `${12 * gameScale}px Microsoft YaHei`;
                 ctx.textAlign = 'center';
-                ctx.fillText('👆 点击撤销', burgerArea.x + burgerArea.w / 2, burgerArea.y - 10 * gameScale);
+                ctx.fillText('↩️', undoBtn.x + undoBtn.w / 2, undoBtn.y + 22 * gameScale);
+                ctx.fillText('撤销', undoBtn.x + undoBtn.w / 2, undoBtn.y + undoBtn.h - 8 * gameScale);
             }
         }
 
@@ -1847,8 +1861,15 @@
                 h: 180 * gameScale
             };
             
-            if (isInRect(pos, burgerArea) && assemblyStack.length > 0) {
-                if (pos.y < burgerArea.y + 30 * gameScale) {
+            if (assemblyStack.length > 0) {
+                const undoBtn = {
+                    x: burgerArea.x - 70 * gameScale,
+                    y: burgerArea.y + burgerArea.h / 2 - 25 * gameScale,
+                    w: 60 * gameScale,
+                    h: 50 * gameScale
+                };
+                
+                if (isInRect(pos, undoBtn)) {
                     removeFromAssembly();
                 }
             }
@@ -1965,6 +1986,7 @@
                         spawnCustomer();
                     }, 1000);
                 } else {
+                    alert('没有找到保存的游戏进度，将开始新游戏。');
                     this.startNewGame();
                 }
             },
@@ -2259,18 +2281,6 @@
         requestAnimationFrame(gameLoop);
 
         window.addEventListener('load', () => {
-            if (!Game.hasSaveData()) {
-                const continueBtn = document.querySelector('.btn-secondary');
-                if (continueBtn) {
-                    continueBtn.style.opacity = '0.5';
-                    continueBtn.style.cursor = 'not-allowed';
-                    continueBtn.onclick = () => {
-                        alert('没有找到保存的游戏进度，将开始新游戏。');
-                        Game.startNewGame();
-                    };
-                }
-            }
-            
             initCookingEquipment();
         });
     </script>
